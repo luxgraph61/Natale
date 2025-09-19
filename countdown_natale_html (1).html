@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Countdown a Natale</title>
+  <style>
+    :root {
+      --bg: #0b132b;
+      --card: #1c2541;
+      --accent: #3a506b;
+      --text: #eaeaea;
+      --green: #0f7a3a;
+      --trunk: #7b4a17;
+      --star: #ffd84d;
+    }
+    html, body {
+      height: 100%;
+      margin: 0;
+      background: radial-gradient(1200px 800px at 70% -20%, #14213d 0%, #0b132b 60%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+    }
+    .wrap {
+      min-height: 100%;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+    .card {
+      width: min(960px, 95vw);
+      background: color-mix(in oklab, var(--card) 92%, black);
+      border: 1px solid color-mix(in oklab, var(--card), white 8%);
+      border-radius: 18px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.35);
+      padding: 24px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px 24px;
+      margin-bottom: 12px;
+    }
+    h1 {
+      font-size: clamp(1.3rem, 1.2rem + 1.2vw, 2.1rem);
+      margin: 0;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin: 12px 0 22px;
+    }
+    .pill {
+      background: color-mix(in oklab, var(--accent) 70%, black);
+      border: 1px solid color-mix(in oklab, var(--accent), white 8%);
+      padding: 12px 16px;
+      border-radius: 12px;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    .stage {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 420px;
+      gap: clamp(16px, 3vw, 32px);
+      align-items: center;
+    }
+    @media (max-width: 900px) {
+      .stage { grid-template-columns: 1fr; }
+    }
+
+    .desc {
+      font-size: 0.98rem;
+      line-height: 1.5;
+      opacity: .95;
+    }
+
+    /* SVG sizing */
+    svg { width: 100%; height: auto; display: block; }
+
+    /* Sparkle animation for lights */
+    @keyframes twinkle {
+      0%, 100% { opacity: .35; filter: drop-shadow(0 0 0px rgba(255,255,255,.0)); }
+      50% { opacity: 1; filter: drop-shadow(0 0 6px rgba(255,255,255,.9)); }
+    }
+
+    /* Gentle float of ornaments */
+    @keyframes floaty {
+      0%,100% { transform: translateY(0px); }
+      50% { transform: translateY(-1.5px); }
+    }
+
+    .footer {
+      margin-top: 18px;
+      font-size: 0.86rem;
+      opacity: .8;
+      text-align: center;
+    }
+    a { color: #a6d1ff; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <header>
+        <h1>🎄 Countdown a Natale</h1>
+        <div id="countPill" class="pill">Calcolo in corso…</div>
+      </header>
+
+      <div class="stats">
+        <div id="weeksPill" class="pill">Settimane trascorse dall'1 gennaio: —</div>
+        <div id="monthsPill" class="pill">Mesi trascorsi dall'1 gennaio: —</div>
+        <div id="datePill" class="pill">Oggi: —</div>
+      </div>
+
+      <div class="stage">
+        <div class="desc">
+          <p>
+            L'albero parte <strong>spoglio</strong> l'1 gennaio. Ogni <strong>settimana</strong> dall'inizio dell'anno
+            aggiunge una <em>lampadina</em> ✨ e ogni <strong>mese</strong> una <em>palla</em> ⭕️. Così, man mano che ci avviciniamo al <strong>25 dicembre</strong>,
+            l'albero si riempie di luci e colori.
+          </p>
+          <p>
+            Il conteggio dei giorni si aggiorna automaticamente quando apri il file.
+          </p>
+          <p style="opacity:.8">Nota: se è già passato il 25 dicembre, il conteggio riparte automaticamente per il Natale successivo.</p>
+        </div>
+
+        <!-- CHRISTMAS TREE SVG -->
+        <svg id="treeSvg" viewBox="0 0 420 520" aria-label="Albero di Natale con decorazioni progressive" role="img">
+          <!-- ground snow -->
+          <ellipse cx="210" cy="470" rx="180" ry="24" fill="#e8f6ff" opacity="0.35" />
+
+          <!-- tree body (three stacked triangles for volume) -->
+          <polygon id="treeLayer3" points="210,30 70,230 350,230" fill="hsl(143 70% 22%)" />
+          <polygon id="treeLayer2" points="210,120 80,300 340,300" fill="hsl(143 65% 19%)" />
+          <polygon id="treeLayer1" points="210,200 90,390 330,390" fill="hsl(143 60% 17%)" />
+
+          <!-- trunk -->
+          <rect x="190" y="390" width="40" height="60" rx="6" fill="var(--trunk)" />
+
+          <!-- star -->
+          <g transform="translate(210 18)">
+            <polygon points="0,-12 3,-4 12,-4 5,1 8,10 0,5 -8,10 -5,1 -12,-4 -3,-4" fill="var(--star)"/>
+          </g>
+
+          <!-- groups for dynamic elements -->
+          <g id="lights"></g>
+          <g id="baubles"></g>
+        </svg>
+      </div>
+
+      <div class="footer">
+        Fatto con ❤️ – funziona offline in un singolo file HTML.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      const now = new Date();
+      const yr = now.getFullYear();
+      // If Natale di quest'anno è passato, si punta al prossimo anno e si azzera il "progress" da 1 gennaio prossimo
+      let xmas = new Date(yr, 11, 25); // mesi 0-based
+      let jan1 = new Date(yr, 0, 1);
+      if (now > xmas) {
+        xmas = new Date(yr + 1, 11, 25);
+        jan1 = new Date(yr + 1, 0, 1);
+      }
+
+      // Giorni restanti a Natale
+      const msPerDay = 24*60*60*1000;
+      const daysLeft = Math.max(0, Math.ceil((xmas.setHours(0,0,0,0) - now.setHours(0,0,0,0)) / msPerDay));
+
+      // Settimane e mesi trascorsi dall'1 gennaio pertinente
+      const weeksElapsed = Math.max(0, Math.floor((Date.now() - jan1.getTime()) / (7 * msPerDay)));
+      const monthsElapsed = Math.max(0, (now.getFullYear()*12 + now.getMonth()) - (jan1.getFullYear()*12 + 0));
+
+      // Aggiorna UI testi
+      const fmt = new Intl.DateTimeFormat('it-IT', { dateStyle: 'full' });
+      document.getElementById('datePill').textContent = `Oggi: ${fmt.format(new Date())}`;
+      document.getElementById('weeksPill').textContent = `Settimane trascorse dall'1 gennaio: ${weeksElapsed}`;
+      document.getElementById('monthsPill').textContent = `Mesi trascorsi dall'1 gennaio: ${monthsElapsed}`;
+      document.getElementById('countPill').textContent =
+        daysLeft === 0
+          ? 'È Natale! 🎅🏼🎁'
+          : `${daysLeft} ${daysLeft === 1 ? 'giorno' : 'giorni'} a Natale`;
+
+      // ---- Grafica decorazioni progressive ----
+      // Triangolo principale (strato più basso) su cui generare punti casuali
+      const tri = [ {x:210, y:200}, {x:90, y:390}, {x:330, y:390} ];
+
+      // Genera N punti casuali dentro un triangolo con coordinate baricentriche
+      function randomPointInTriangle(a,b,c){
+        let r1 = Math.random();
+        let r2 = Math.random();
+        // riflessione per distribuzione uniforme
+        if (r1 + r2 > 1) { r1 = 1 - r1; r2 = 1 - r2; }
+        const x = a.x + r1*(b.x - a.x) + r2*(c.x - a.x);
+        const y = a.y + r1*(b.y - a.y) + r2*(c.y - a.y);
+        return {x,y};
+      }
+
+      // Numero massimo sensato di elementi fino al 25 dicembre
+      const totalWeeksToXmas = Math.max(1, Math.floor((xmas.getTime() - jan1.getTime()) / (7 * msPerDay)));
+      const maxLights = totalWeeksToXmas;                 // 1 lampadina per settimana
+      const maxBaubles = Math.min(12, monthsElapsed);     // 1 palla per mese trascorso (max 12)
+
+      const lightsGroup = document.getElementById('lights');
+      const baublesGroup = document.getElementById('baubles');
+
+      // Palette semplici per le palle
+      const ballColors = ['#e63946','#ff9f1c','#ffd166','#06d6a0','#118ab2','#ef476f','#bc6ff1','#ffee32'];
+
+      // Disegna lampadine: piccoli cerchi bianchi con bagliore, animazione sfalsata
+      const lightsToDraw = Math.min(weeksElapsed, maxLights);
+      for (let i=0; i<lightsToDraw; i++) {
+        const p = randomPointInTriangle(tri[0], tri[1], tri[2]);
+        const r = 2.8; // raggio lampadina
+        const c = document.createElementNS('http://www.w3.org/2000/svg','circle');
+        c.setAttribute('cx', p.x.toFixed(1));
+        c.setAttribute('cy', p.y.toFixed(1));
+        c.setAttribute('r', r);
+        c.setAttribute('fill', 'white');
+        c.setAttribute('opacity', '0.85');
+        c.style.animation = `twinkle ${2.2 + (i%7)*0.15}s ease-in-out ${(i%11)*0.12}s infinite`;
+        lightsGroup.appendChild(c);
+      }
+
+      // Disegna palle: cerchi colorati leggermente più grandi, con un leggero "float"
+      const baublesToDraw = maxBaubles; // già calcolato come mesi trascorsi
+      for (let i=0; i<baublesToDraw; i++) {
+        const p = randomPointInTriangle(tri[0], tri[1], tri[2]);
+        const r = 6 + (i%3); // lievi variazioni
+        const color = ballColors[i % ballColors.length];
+        const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+        g.style.animation = `floaty ${3.5 + (i%5)*0.3}s ease-in-out ${(i%7)*0.2}s infinite`;
+
+        const c = document.createElementNS('http://www.w3.org/2000/svg','circle');
+        c.setAttribute('cx', p.x.toFixed(1));
+        c.setAttribute('cy', p.y.toFixed(1));
+        c.setAttribute('r', r);
+        c.setAttribute('fill', color);
+        c.setAttribute('stroke', 'rgba(255,255,255,.25)');
+        c.setAttribute('stroke-width', '1');
+
+        // piccolo highlight
+        const hl = document.createElementNS('http://www.w3.org/2000/svg','circle');
+        hl.setAttribute('cx', (p.x - r/3).toFixed(1));
+        hl.setAttribute('cy', (p.y - r/3).toFixed(1));
+        hl.setAttribute('r', Math.max(1, r*0.25));
+        hl.setAttribute('fill', 'rgba(255,255,255,.35)');
+
+        g.appendChild(c);
+        g.appendChild(hl);
+        baublesGroup.appendChild(g);
+      }
+    })();
+  </script>
+</body>
+</html>
